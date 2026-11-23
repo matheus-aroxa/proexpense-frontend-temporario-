@@ -8,6 +8,7 @@ export type IsoDate = string
 export interface User {
   id: string
   name: string
+  email: string
 }
 
 export interface Account {
@@ -61,8 +62,20 @@ export interface Expense {
   currentInstallment: number
 }
 
-export interface RegisterUserRequest {
+export interface SignInRequest {
+  email: string
+  password: string
+}
+
+export interface SignUpRequest {
   name: string
+  email: string
+  password: string
+}
+
+export interface SignInResponse {
+  token: string
+  type: string
 }
 
 export interface RegisterAccountRequest {

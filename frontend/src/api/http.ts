@@ -3,6 +3,9 @@
  * repassa /api ao backend, e na Vercel o rewrite de vercel.json faz o mesmo.
  * Defina VITE_API_BASE_URL no build para chamar outro backend diretamente (ele precisa liberar CORS).
  */
+import { getToken, notifyUnauthorized } from './auth-token'
+import { translateMessage } from './messages'
+
 const API_ORIGIN = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_BASE_URL ?? '')
 const API_BASE = `${API_ORIGIN.replace(/\/$/, '')}/api/v1`
 
@@ -26,33 +29,57 @@ interface ProblemDetail {
   errors?: Record<string, string[]>
 }
 
-async function parseError(response: Response): Promise<ApiError> {
-  let problem: ProblemDetail = {}
+async function readProblem(response: Response): Promise<ProblemDetail | null> {
   try {
-    problem = (await response.json()) as ProblemDetail
+    return (await response.json()) as ProblemDetail
   } catch {
-    // corpo vazio ou não-JSON
+    return null // corpo vazio ou não-JSON
   }
-  const message =
-    problem.detail ?? problem.title ?? `Erro ${response.status} ao comunicar com o servidor`
-  return new ApiError(response.status, message, problem.errors ?? {})
 }
+
+function toApiError(status: number, problem: ProblemDetail | null): ApiError {
+  const message = problem?.detail ?? problem?.title ?? `Erro ${status} ao comunicar com o servidor`
+  const fieldErrors = Object.fromEntries(
+    Object.entries(problem?.errors ?? {}).map(([field, messages]) => [field, messages.map(translateMessage)]),
+  )
+  return new ApiError(status, translateMessage(message), fieldErrors)
+}
+
+/**
+ * Sem token válido o Spring Security responde 401, ou 403 sem corpo. Já os 403 de regra de negócio
+ * ("usuário sem acesso à conta") vêm com ProblemDetail e não encerram a sessão.
+ */
+const isSessionRejected = (status: number, problem: ProblemDetail | null) =>
+  status === 401 || (status === 403 && !problem?.detail)
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  const isAuthRoute = path.startsWith('/auth/')
+  const headers: Record<string, string> = {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const token = getToken()
+  if (token && !isAuthRoute) headers.Authorization = `Bearer ${token}`
+
   let response: Response
   try {
     response = await fetch(`${API_BASE}${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, 'Não foi possível conectar ao servidor. Se o backend estava inativo, aguarde alguns segundos e tente novamente.')
   }
 
-  if (!response.ok) throw await parseError(response)
+  if (!response.ok) {
+    const problem = await readProblem(response)
+    if (!isAuthRoute && isSessionRejected(response.status, problem)) {
+      notifyUnauthorized()
+      throw new ApiError(response.status, 'Sua sessão expirou. Entre novamente.')
+    }
+    throw toApiError(response.status, problem)
+  }
   if (response.status === 204) return undefined as T
 
   const text = await response.text()

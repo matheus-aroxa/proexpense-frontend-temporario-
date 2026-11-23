@@ -10,17 +10,23 @@ import type {
   RegisterCardRequest,
   RegisterCategoryRequest,
   RegisterExpenseRequest,
-  RegisterUserRequest,
+  SignInRequest,
+  SignInResponse,
+  SignUpRequest,
   UpdateCardRequest,
   UpdateCategoryRequest,
   UpdateExpenseRequest,
   User,
 } from './types'
 
+export const authApi = {
+  signIn: (body: SignInRequest) => http.post<SignInResponse>('/auth/signin', body),
+  signUp: (body: SignUpRequest) => http.post<User>('/auth/signup', body),
+}
+
 export const usersApi = {
   list: () => http.get<User[]>('/users'),
   get: (id: string) => http.get<User>(`/users/${id}`),
-  create: (body: RegisterUserRequest) => http.post<User>('/users', body),
 }
 
 export const accountsApi = {

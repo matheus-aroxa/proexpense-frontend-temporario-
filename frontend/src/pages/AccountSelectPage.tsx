@@ -110,7 +110,7 @@ export function AccountSelectPage() {
       </Panel>
 
       <Button variant="ghost" icon={<LogoutIcon />} onClick={signOut} className="self-center">
-        Trocar de usuário
+        Sair
       </Button>
     </div>
   )

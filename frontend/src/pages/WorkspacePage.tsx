@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { CardIcon, LayersIcon, LogoutIcon, ReceiptIcon, RefreshIcon, TagIcon, UsersIcon } from '../components/icons'
+import { CardIcon, ChartIcon, LayersIcon, LogoutIcon, ReceiptIcon, RefreshIcon, TagIcon, UsersIcon } from '../components/icons'
 import { Alert, Button, IconButton, LoadingState } from '../components/ui'
 import { CardsPage } from '../features/cards/CardsPage'
 import { CategoriesPage } from '../features/categories/CategoriesPage'
 import { ExpensesPage } from '../features/expenses/ExpensesPage'
 import { InstallmentsPage } from '../features/installments/InstallmentsPage'
 import { MembersPage } from '../features/members/MembersPage'
+import { ReportsPage } from '../features/reports/ReportsPage'
 import { initials } from '../lib/format'
 import { useSession } from '../session/session-context'
 import { useWorkspace } from '../session/workspace-context'
@@ -15,6 +16,7 @@ import { Brand } from './Brand'
 const TABS = [
   { id: 'despesas', label: 'Despesas', icon: <ReceiptIcon />, render: () => <ExpensesPage /> },
   { id: 'parcelamentos', label: 'Parcelamentos', icon: <LayersIcon />, render: () => <InstallmentsPage /> },
+  { id: 'relatorios', label: 'Relatórios', icon: <ChartIcon />, render: () => <ReportsPage /> },
   { id: 'cartoes', label: 'Cartões', icon: <CardIcon />, render: () => <CardsPage /> },
   { id: 'categorias', label: 'Categorias', icon: <TagIcon />, render: () => <CategoriesPage /> },
   { id: 'membros', label: 'Membros', icon: <UsersIcon />, render: () => <MembersPage /> },
@@ -84,7 +86,7 @@ function WorkspaceShell() {
               </span>
               {me.name}
             </span>
-            <IconButton label="Trocar de usuário" onClick={signOut}>
+            <IconButton label="Sair" onClick={signOut}>
               <LogoutIcon />
             </IconButton>
           </div>

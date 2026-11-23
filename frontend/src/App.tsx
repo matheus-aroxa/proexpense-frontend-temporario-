@@ -1,11 +1,11 @@
 import { AccountSelectPage } from './pages/AccountSelectPage'
-import { UserSelectPage } from './pages/UserSelectPage'
+import { LoginPage } from './pages/LoginPage'
 import { WorkspacePage } from './pages/WorkspacePage'
 import { useSession } from './session/session-context'
 
 function App() {
   const { user, account } = useSession()
-  if (!user) return <UserSelectPage />
+  if (!user) return <LoginPage />
   if (!account) return <AccountSelectPage />
   return <WorkspacePage key={account.id} />
 }

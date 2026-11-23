@@ -25,12 +25,13 @@ export function CategoriesPage() {
     for (const category of categories) {
       result.set(category.id, sumAmounts(ofMonth.filter((expense) => expense.categoryId === category.id)))
     }
-    return result
+    const uncategorized = ofMonth.filter((expense) => !expense.categoryId || !result.has(expense.categoryId))
+    return { byCategory: result, uncategorized: sumAmounts(uncategorized), uncategorizedCount: uncategorized.length }
   }, [categories, expenses, month])
 
-  const max = Math.max(1, ...totals.values())
+  const max = Math.max(1, totals.uncategorized, ...totals.byCategory.values())
   const sorted = [...categories].sort(
-    (a, b) => Number(b.isActive) - Number(a.isActive) || (totals.get(b.id) ?? 0) - (totals.get(a.id) ?? 0) || a.name.localeCompare(b.name),
+    (a, b) => Number(b.isActive) - Number(a.isActive) || (totals.byCategory.get(b.id) ?? 0) - (totals.byCategory.get(a.id) ?? 0) || a.name.localeCompare(b.name),
   )
 
   async function toggleActive(category: Category) {
@@ -65,12 +66,12 @@ export function CategoriesPage() {
       />
 
       <Panel className="overflow-hidden">
-        {sorted.length === 0 ? (
+        {sorted.length === 0 && totals.uncategorizedCount === 0 ? (
           <EmptyState icon={<TagIcon />} title="Nenhuma categoria" description="Crie categorias como Mercado, Transporte ou Lazer." />
         ) : (
           <ul className="divide-y divide-line">
             {sorted.map((category) => {
-              const total = totals.get(category.id) ?? 0
+              const total = totals.byCategory.get(category.id) ?? 0
               return (
                 <li key={category.id} className={`flex items-center gap-4 px-4 py-3 ${category.isActive ? '' : 'opacity-60'}`}>
                   <div className="min-w-0 flex-1">
@@ -98,6 +99,24 @@ export function CategoriesPage() {
                 </li>
               )
             })}
+            {totals.uncategorizedCount > 0 && (
+              <li className="flex items-center gap-4 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium text-ink-2 italic">Sem categoria</span>
+                    <span className="text-xs text-ink-3">
+                      {totals.uncategorizedCount} lançamento{totals.uncategorizedCount === 1 ? '' : 's'}
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2">
+                    <div className="h-full rounded-full bg-ink-3" style={{ width: `${(totals.uncategorized / max) * 100}%` }} />
+                  </div>
+                </div>
+                <span className="w-28 text-right text-sm font-medium text-ink">{formatCurrency(totals.uncategorized)}</span>
+                {/* Mantém o alinhamento com as ações das categorias. */}
+                <span className="w-34 shrink-0" aria-hidden="true" />
+              </li>
+            )}
           </ul>
         )}
       </Panel>

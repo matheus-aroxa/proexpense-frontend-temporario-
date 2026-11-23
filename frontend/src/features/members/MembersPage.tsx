@@ -114,14 +114,14 @@ export function MembersPage() {
             {addError && <Alert>{addError}</Alert>}
             <Field
               label="Usuário"
-              hint={candidates.length === 0 ? 'Todos os usuários já fazem parte da conta.' : 'Novos usuários são criados na tela inicial.'}
+              hint={candidates.length === 0 ? 'Todos os usuários já fazem parte da conta.' : 'Novos usuários se cadastram em "Criar conta" na tela de login.'}
             >
               {(id) => (
                 <Select id={id} value={selected} onChange={(event) => setSelected(event.target.value)} disabled={candidates.length === 0}>
                   <option value="">Selecione…</option>
                   {candidates.map((user) => (
                     <option key={user.id} value={user.id}>
-                      {user.name}
+                      {user.name} ({user.email})
                     </option>
                   ))}
                 </Select>

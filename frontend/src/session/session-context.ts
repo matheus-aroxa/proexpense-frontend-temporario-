@@ -1,10 +1,11 @@
 import { createContext, useContext } from 'react'
-import type { Account, User } from '../api/types'
+import type { Account, SignInRequest, SignUpRequest, User } from '../api/types'
 
 export interface SessionState {
   user: User | null
   account: Account | null
-  signIn: (user: User) => void
+  signIn: (credentials: SignInRequest) => Promise<User>
+  signUp: (request: SignUpRequest) => Promise<User>
   signOut: () => void
   selectAccount: (account: Account | null) => void
 }
