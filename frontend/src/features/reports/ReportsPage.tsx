@@ -1,8 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import type { PaymentMethod } from '../../api/types'
-import { ChartIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, DownloadIcon, RefreshIcon } from '../../components/icons'
-import { Alert, Badge, Button, EmptyState, IconButton, LoadingState, PageHeader, Panel, Select, StatTile, TextInput } from '../../components/ui'
-import { currentYearMonth, shiftYearMonth, todayIso } from '../../lib/dates'
+import { ChartIcon, CloseIcon, DownloadIcon, RefreshIcon } from '../../components/icons'
+import { Alert, Badge, Button, EmptyState, IconButton, LoadingState, PageHeader, Panel, Select, StatTile } from '../../components/ui'
+import { currentYearMonth, todayIso } from '../../lib/dates'
 import { formatCurrency, formatDate, formatMonth, paymentMethodLabel } from '../../lib/format'
 import { useWorkspace } from '../../session/workspace-context'
 import {
@@ -24,6 +24,8 @@ import {
   type ReportScope,
 } from './report-data'
 import { useAllAccountsSources } from './useAllAccountsSources'
+import { CategoryFilter } from '../../components/CategoryFilter'
+import { PeriodPicker, Segmented } from '../../components/PeriodPicker'
 
 const cx = (...classes: (string | false | null | undefined)[]) => classes.filter(Boolean).join(' ')
 
@@ -152,8 +154,21 @@ interface ReportViewProps extends FiltersProps {
 function ReportView({ scope, rows, scopeSwitch, title, description, filename, error, refresh, filters, onFiltersChange }: ReportViewProps) {
   const { period, method } = filters
   const [selection, setSelection] = useState<Selection>(null)
+  const [excludedCategories, setExcludedCategories] = useState<string[]>([])
 
-  const byMethod = useMemo(() => (method ? rows.filter((row) => row.paymentMethod === method) : rows), [rows, method])
+  const categoryOptions = useMemo(() => {
+    const options = new Map<string, string>()
+    for (const row of rows) if (row.categoryKey !== UNCATEGORIZED_KEY) options.set(row.categoryKey, row.categoryName)
+    return [
+      ...[...options].map(([key, label]) => ({ key, label })).sort((a, b) => a.label.localeCompare(b.label)),
+      { key: UNCATEGORIZED_KEY, label: 'Sem categoria' },
+    ]
+  }, [rows])
+
+  const byMethod = useMemo(() => {
+    const excluded = new Set(excludedCategories)
+    return rows.filter((row) => (!method || row.paymentMethod === method) && !excluded.has(row.categoryKey))
+  }, [rows, method, excludedCategories])
   const periodRows = useMemo(() => byMethod.filter((row) => inPeriod(row.expenseDate, period)), [byMethod, period])
   const summary = useMemo(() => summarize(periodRows), [periodRows])
   const series = useMemo(() => monthlySeries(byMethod, period), [byMethod, period])
@@ -203,7 +218,16 @@ function ReportView({ scope, rows, scopeSwitch, title, description, filename, er
 
       <div className="flex flex-wrap items-center gap-2">
         <PeriodPicker period={period} onChange={changePeriod} />
-        <div className="w-full sm:ml-auto sm:w-48">
+        <CategoryFilter
+          className="w-full sm:ml-auto sm:w-56"
+          options={categoryOptions}
+          excluded={excludedCategories}
+          onChange={(next) => {
+            setExcludedCategories(next)
+            setSelection(null)
+          }}
+        />
+        <div className="w-full sm:w-48">
           <Select
             aria-label="Forma de pagamento"
             value={method}
@@ -239,7 +263,7 @@ function ReportView({ scope, rows, scopeSwitch, title, description, filename, er
 
       {periodRows.length === 0 ? (
         <Panel>
-          <EmptyState icon={<ChartIcon />} title="Nenhum gasto no período" description="Escolha outro período ou forma de pagamento." />
+          <EmptyState icon={<ChartIcon />} title="Nenhum gasto no período" description="Escolha outro período, categorias ou forma de pagamento." />
         </Panel>
       ) : (
         <>
@@ -285,123 +309,6 @@ function periodSlug(period: Period) {
     case 'all':
       return 'completo'
   }
-}
-
-// ---------------------------------------------------------------- período
-
-function PeriodPicker({ period, onChange }: { period: Period; onChange: (period: Period) => void }) {
-  const today = todayIso()
-  const thisMonth = currentYearMonth()
-
-  function switchKind(kind: Period['kind']) {
-    if (kind === period.kind) return
-    if (kind === 'month') onChange({ kind, month: period.kind === 'year' ? { year: period.year, month: thisMonth.month } : thisMonth })
-    else if (kind === 'year') onChange({ kind, year: period.kind === 'month' ? period.month.year : thisMonth.year })
-    else if (kind === 'range') onChange({ kind, from: `${today.slice(0, 8)}01`, to: today })
-    else onChange({ kind })
-  }
-
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Segmented
-        label="Período"
-        value={period.kind}
-        onChange={switchKind}
-        options={[
-          { value: 'month', label: 'Mês' },
-          { value: 'year', label: 'Ano' },
-          { value: 'range', label: 'Intervalo' },
-          { value: 'all', label: 'Tudo' },
-        ]}
-      />
-      {period.kind === 'month' && (
-        <Stepper
-          label={formatMonth(period.month.year, period.month.month)}
-          onPrevious={() => onChange({ kind: 'month', month: shiftYearMonth(period.month, -1) })}
-          onNext={() => onChange({ kind: 'month', month: shiftYearMonth(period.month, 1) })}
-          onReset={() => onChange({ kind: 'month', month: thisMonth })}
-        />
-      )}
-      {period.kind === 'year' && (
-        <Stepper
-          label={String(period.year)}
-          onPrevious={() => onChange({ kind: 'year', year: period.year - 1 })}
-          onNext={() => onChange({ kind: 'year', year: period.year + 1 })}
-          onReset={() => onChange({ kind: 'year', year: thisMonth.year })}
-        />
-      )}
-      {period.kind === 'range' && (
-        <div className="flex items-center gap-2">
-          <TextInput
-            type="date"
-            aria-label="Data inicial"
-            className="w-auto"
-            value={period.from}
-            max={period.to || undefined}
-            onChange={(event) => onChange({ ...period, from: event.target.value })}
-          />
-          <span className="text-sm text-ink-3">até</span>
-          <TextInput
-            type="date"
-            aria-label="Data final"
-            className="w-auto"
-            value={period.to}
-            min={period.from || undefined}
-            onChange={(event) => onChange({ ...period, to: event.target.value })}
-          />
-        </div>
-      )}
-    </div>
-  )
-}
-
-function Stepper({ label, onPrevious, onNext, onReset }: { label: string; onPrevious: () => void; onNext: () => void; onReset: () => void }) {
-  return (
-    <div className="flex items-center rounded-lg border border-line bg-surface">
-      <IconButton label="Anterior" onClick={onPrevious}>
-        <ChevronLeftIcon />
-      </IconButton>
-      <button type="button" className="min-w-36 px-2 text-sm font-medium text-ink" onClick={onReset} title="Voltar para o atual">
-        {label}
-      </button>
-      <IconButton label="Próximo" onClick={onNext}>
-        <ChevronRightIcon />
-      </IconButton>
-    </div>
-  )
-}
-
-function Segmented<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string
-  value: T
-  options: { value: T; label: string }[]
-  onChange: (value: T) => void
-}) {
-  return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border border-line bg-surface-2 p-0.5">
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="radio"
-          aria-checked={option.value === value}
-          onClick={() => onChange(option.value)}
-          className={cx(
-            'max-w-48 truncate rounded-md px-3 py-1.5 text-sm font-medium transition',
-            'focus-visible:outline-2 focus-visible:outline-brand',
-            option.value === value ? 'bg-surface text-ink shadow-sm' : 'text-ink-3 hover:text-ink',
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  )
 }
 
 // ---------------------------------------------------------------- gráfico mensal

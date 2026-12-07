@@ -1,5 +1,6 @@
-import type { Account, Card, Category, Expense, IsoDate, PaymentMethod } from '../../api/types'
+import type { Account, Card, Category, Expense, PaymentMethod } from '../../api/types'
 import { shiftYearMonth, yearMonthOf, type YearMonth } from '../../lib/dates'
+import { inPeriod, monthKey, type Period } from '../../lib/period'
 import { paymentMethodLabel } from '../../lib/format'
 import { sumAmounts } from '../../lib/installments'
 
@@ -61,26 +62,7 @@ export function buildRows({ scope, accounts, categories, cards, expenses, userNa
 
 // ---------------------------------------------------------------- período
 
-export type Period =
-  | { kind: 'month'; month: YearMonth }
-  | { kind: 'year'; year: number }
-  | { kind: 'range'; from: IsoDate; to: IsoDate }
-  | { kind: 'all' }
-
-const monthKey = ({ year, month }: YearMonth) => `${year}-${String(month).padStart(2, '0')}`
-
-export function inPeriod(date: IsoDate, period: Period): boolean {
-  switch (period.kind) {
-    case 'month':
-      return date.startsWith(monthKey(period.month))
-    case 'year':
-      return date.startsWith(`${period.year}-`)
-    case 'range':
-      return (!period.from || date >= period.from) && (!period.to || date <= period.to)
-    case 'all':
-      return true
-  }
-}
+export { inPeriod, monthKey, type Period } from '../../lib/period'
 
 // ---------------------------------------------------------------- agrupamentos
 

@@ -1,23 +1,33 @@
 import { useMemo, useState } from 'react'
 import { expensesApi } from '../../api/services'
 import type { Expense } from '../../api/types'
-import { ChevronLeftIcon, ChevronRightIcon, EditIcon, PlusIcon, ReceiptIcon, SearchIcon, TrashIcon } from '../../components/icons'
+import { EditIcon, PlusIcon, ReceiptIcon, SearchIcon, TrashIcon } from '../../components/icons'
 import { Badge, Button, ConfirmDialog, EmptyState, IconButton, PageHeader, Panel, Select, StatTile, TextInput } from '../../components/ui'
 import { useToast } from '../../components/toast-context'
 import { errorMessage } from '../../api/http'
-import { currentYearMonth, sameYearMonth, shiftYearMonth, todayIso, type YearMonth } from '../../lib/dates'
-import { formatCurrency, formatDate, formatMonth, paymentMethodLabel } from '../../lib/format'
+import { currentYearMonth, todayIso } from '../../lib/dates'
+import { inPeriod, type Period } from '../../lib/period'
+import { CategoryFilter } from '../../components/CategoryFilter'
+import { PeriodPicker } from '../../components/PeriodPicker'
+import { formatCurrency, formatDate, paymentMethodLabel } from '../../lib/format'
 import { sumAmounts } from '../../lib/installments'
 import { useWorkspace } from '../../session/workspace-context'
 import { ExpenseForm } from './ExpenseForm'
+
+const NO_CATEGORY = '__none'
 
 export function ExpensesPage() {
   const { expenses, cards, categories, cardById, categoryById, userName, reload } = useWorkspace()
   const toast = useToast()
 
-  const [month, setMonth] = useState<YearMonth | null>(currentYearMonth())
+  const [period, setPeriod] = useState<Period>({ kind: 'month', month: currentYearMonth() })
   const [cardFilter, setCardFilter] = useState('')
-  const [categoryFilter, setCategoryFilter] = useState('')
+  const [excludedCategories, setExcludedCategories] = useState<string[]>([])
+
+  const categoryOptions = useMemo(
+    () => [...categories.map((category) => ({ key: category.id, label: category.name })), { key: NO_CATEGORY, label: 'Sem categoria' }],
+    [categories],
+  )
   const [query, setQuery] = useState('')
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Expense | undefined>()
@@ -26,12 +36,11 @@ export function ExpensesPage() {
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase()
+    const excluded = new Set(excludedCategories)
     return expenses
-      .filter((expense) => (month ? sameYearMonth(expense.expenseDate, month) : true))
+      .filter((expense) => inPeriod(expense.expenseDate, period))
       .filter((expense) => !cardFilter || expense.cardId === cardFilter)
-      .filter((expense) =>
-        categoryFilter === '__none' ? !expense.categoryId : !categoryFilter || expense.categoryId === categoryFilter,
-      )
+      .filter((expense) => !excluded.has(expense.categoryId ?? NO_CATEGORY))
       .filter(
         (expense) =>
           !term ||
@@ -39,7 +48,7 @@ export function ExpensesPage() {
           (expense.description ?? '').toLowerCase().includes(term),
       )
       .sort((a, b) => b.expenseDate.localeCompare(a.expenseDate) || a.name.localeCompare(b.name))
-  }, [expenses, month, cardFilter, categoryFilter, query])
+  }, [expenses, period, cardFilter, excludedCategories, query])
 
   const totals = useMemo(() => {
     const credit = filtered.filter((expense) => expense.paymentMethod === 'CREDIT')
@@ -94,25 +103,7 @@ export function ExpensesPage() {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center rounded-lg border border-line bg-surface">
-          <IconButton label="Mês anterior" onClick={() => setMonth((current) => shiftYearMonth(current ?? currentYearMonth(), -1))}>
-            <ChevronLeftIcon />
-          </IconButton>
-          <button
-            type="button"
-            className="min-w-40 px-2 text-sm font-medium text-ink"
-            onClick={() => setMonth(currentYearMonth())}
-            title="Voltar para o mês atual"
-          >
-            {month ? formatMonth(month.year, month.month) : 'Todos os meses'}
-          </button>
-          <IconButton label="Próximo mês" onClick={() => setMonth((current) => shiftYearMonth(current ?? currentYearMonth(), 1))}>
-            <ChevronRightIcon />
-          </IconButton>
-        </div>
-        <Button variant={month ? 'ghost' : 'secondary'} size="sm" onClick={() => setMonth(month ? null : currentYearMonth())}>
-          {month ? 'Ver todos' : 'Por mês'}
-        </Button>
+        <PeriodPicker period={period} onChange={setPeriod} />
         <div className="ml-auto flex w-full flex-wrap gap-2 sm:w-auto">
           <div className="relative min-w-0 flex-1 sm:w-52 sm:flex-none">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3" />
@@ -126,15 +117,12 @@ export function ExpensesPage() {
               </option>
             ))}
           </Select>
-          <Select aria-label="Filtrar por categoria" className="w-auto flex-1 sm:w-44 sm:flex-none" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
-            <option value="">Todas as categorias</option>
-            <option value="__none">Sem categoria</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </Select>
+          <CategoryFilter
+            className="flex-1 sm:w-52 sm:flex-none"
+            options={categoryOptions}
+            excluded={excludedCategories}
+            onChange={setExcludedCategories}
+          />
         </div>
       </div>
 
