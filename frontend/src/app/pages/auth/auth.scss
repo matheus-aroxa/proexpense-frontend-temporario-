@@ -2,7 +2,7 @@
 .frame { width: min(1160px, 100%); min-height: 690px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; border-radius: 28px;
   background: #0a0b0dd9; border: 1px solid #ffffff14; backdrop-filter: blur(18px); }
 .art { border-radius: 20px; background: var(--graphite); padding: 32px; display: flex; flex-direction: column; justify-content: space-between; color: #fff; }
-.brand { display: flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 600; margin-top: auto; margin-bottom: auto; }
+.brand { display: flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 600; }
 .pitch { display: flex; flex-direction: column; gap: 8px; }
 .pitch h2 { font-size: 34px; line-height: 1.15; font-weight: 600; letter-spacing: -.02em; }
 .form { display: flex; flex-direction: column; justify-content: center; gap: 16px; width: min(380px, 100%); margin: 0 auto; padding: 32px 0; }
