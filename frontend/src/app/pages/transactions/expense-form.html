@@ -1,0 +1,94 @@
+<header class="page-head">
+  <div class="title">
+    <a routerLink="/transactions" class="round" aria-label="Back to transactions"><pe-icon name="left" /></a>
+    <div><h1>{{ editing() ? 'Edit expense' : 'New expense' }}</h1><p class="muted">In the {{ ws.current()?.name }} account</p></div>
+  </div>
+</header>
+
+@if (!data.cards().length && !data.loading()) {
+  <div class="empty"><section>
+    <span class="tile"><pe-icon name="card" [size]="24" /></span>
+    <h2>Add a card first</h2>
+    <p>Every expense is paid with a card of the account, by debit or credit.</p>
+    <a routerLink="/cards" class="btn" style="margin-top: 8px"><pe-icon name="plus" [size]="16" />Add card</a>
+  </section></div>
+} @else {
+<form class="layout" (ngSubmit)="save()" novalidate>
+  <div class="col">
+    @if (error()) { <div class="alert" role="alert"><pe-icon name="alert" [size]="16" />{{ error() }}</div> }
+    <section class="section first">
+      <h2>Details</h2>
+      <div class="grid2">
+        <label class="lbl"><span class="req">Name</span><input class="input" name="name" [(ngModel)]="name" [class.invalid]="fields()['name']" />
+          @if (fields()['name']) { <span class="field-error">{{ fields()['name'] }}</span> }</label>
+        <label class="lbl"><span class="req">Amount</span><input class="input" type="number" min="0" step="0.01" inputmode="decimal" name="amount" [(ngModel)]="amount" placeholder="R$ 0.00" [class.invalid]="fields()['amount']" />
+          @if (fields()['amount']) { <span class="field-error">{{ fields()['amount'] }}</span> }</label>
+        <label class="lbl wide">Description<input class="input" name="description" [(ngModel)]="description" />
+          <span class="hint">Anything that helps you find it later.</span></label>
+        <label class="lbl"><span class="req">Date</span><input class="input" type="date" name="date" [(ngModel)]="date" [class.invalid]="fields()['expenseDate']" />
+          @if (fields()['expenseDate']) { <span class="field-error">{{ fields()['expenseDate'] }}</span> }</label>
+        <label class="lbl">Category
+          <select class="input" name="categoryId" [(ngModel)]="categoryId">
+            <option value="">No category</option>
+            @for (c of activeCategories(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+          </select></label>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Payment</h2>
+      <div class="grid2">
+        <label class="lbl"><span class="req">Card</span>
+          <select class="input" name="cardId" [ngModel]="cardId" (ngModelChange)="pickCard($event)" [class.invalid]="fields()['cardId']">
+            @for (c of activeCards(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+          </select>
+          @if (fields()['cardId']) { <span class="field-error">{{ fields()['cardId'] }}</span> }</label>
+        <div class="lbl"><span class="req">Payment method</span>
+          <div class="seg full" role="group" aria-label="Payment method">
+            <button type="button" [attr.aria-pressed]="method() === 'DEBIT'" [disabled]="!methods().includes('DEBIT')" (click)="setMethod('DEBIT')">Debit</button>
+            <button type="button" [attr.aria-pressed]="method() === 'CREDIT'" [disabled]="!methods().includes('CREDIT')" (click)="setMethod('CREDIT')">Credit</button>
+          </div>
+          @if (methods().length === 1) { <span class="hint">{{ card()?.name }} accepts only {{ methods()[0] === 'DEBIT' ? 'debit' : 'credit' }}.</span> }
+        </div>
+      </div>
+      @if (method() === 'DEBIT') { <p class="hint">Debit expenses are paid when they are registered.</p> }
+    </section>
+
+    @if (!editing()) {
+      <section class="section">
+        <h2>Installments and repeat</h2>
+        <div class="switchrow" [class.on]="installments()">
+          <span class="two"><span>Pay in installments</span><span>{{ method() === 'CREDIT' ? 'Each installment goes to its own invoice, one per month' : 'Only credit purchases can be paid in installments' }}</span></span>
+          <button type="button" role="switch" class="switch" aria-label="Pay in installments" [attr.aria-checked]="installments()" [disabled]="method() !== 'CREDIT'" (click)="installments.set(!installments())"></button>
+        </div>
+        @if (installments()) {
+          <label class="lbl narrow"><span class="req">Number of installments</span>
+            <input class="input" type="number" min="2" max="120" name="installmentsNumber" [(ngModel)]="installmentsNumber" [class.invalid]="fields()['installmentsNumber']" />
+            @if (fields()['installmentsNumber']) { <span class="field-error">{{ fields()['installmentsNumber'] }}</span> }
+            @else if (each()) { <span class="hint">{{ installmentsNumber }} installments of about {{ brl(each()) }}</span> }
+          </label>
+        }
+        <div class="switchrow">
+          <span class="two"><span>Repeat</span><span>Register the same expense every month</span></span>
+          <button type="button" role="switch" class="switch" aria-label="Repeat" aria-checked="false" (click)="ui.showNotReady()"></button>
+        </div>
+      </section>
+    }
+
+    <div class="btn-row save">
+      <a routerLink="/transactions" class="btn2">Cancel</a>
+      <button type="submit" class="btn" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save expense' }}</button>
+    </div>
+  </div>
+
+  <aside class="hero summary">
+    <span class="soft">{{ editing() ? 'Editing' : 'New expense' }}</span>
+    <span class="big">{{ brl(amount ?? 0) }}</span>
+    <span class="soft small">{{ name || 'No name yet' }}{{ card() ? ', ' + card()!.name : '' }}</span>
+    <span class="badge" [class.light]="method() === 'CREDIT'">{{ method() === 'CREDIT' ? 'Credit' : 'Debit' }}</span>
+    @if (editing() && original()?.isInInstallments) {
+      <span class="soft small">Installment {{ original()!.currentInstallment }} of {{ original()!.installmentsNumber }}. Changes apply to this installment only.</span>
+    }
+  </aside>
+</form>
+}

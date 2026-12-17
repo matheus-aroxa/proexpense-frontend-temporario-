@@ -1,0 +1,67 @@
+<div class="app aurora-host">
+  <div class="aurora" aria-hidden="true"></div>
+
+  <nav class="side" aria-label="Main">
+    <a routerLink="/dashboard" class="brand"><pe-logo [size]="24" /><span>ProExpense</span></a>
+
+    <div class="switch-wrap">
+      <button type="button" class="switcher" (click)="switcherOpen.set(!switcherOpen())" [attr.aria-expanded]="switcherOpen()">
+        <span class="two"><span class="xs muted">Account</span><span>{{ ws.current()?.name ?? 'No account yet' }}</span></span>
+        <pe-icon name="down" [size]="16" />
+      </button>
+      @if (switcherOpen()) {
+        <div class="menu" role="menu">
+          @for (a of ws.accounts(); track a.id) {
+            <button type="button" role="menuitem" [class.on]="a.id === ws.current()?.id" (click)="pick(a.id)">
+              <span class="two"><span>{{ a.name }}</span><span>{{ ws.roleIn(a) }}</span></span>
+              @if (a.id === ws.current()?.id) { <pe-icon name="check" [size]="16" /> }
+            </button>
+          }
+          <a routerLink="/accounts" class="menu-link" (click)="switcherOpen.set(false)"><pe-icon name="plus" [size]="16" />New account</a>
+        </div>
+      }
+    </div>
+
+    <span class="group">Overview</span>
+    @for (n of overview; track n.label) {
+      @if (n.link) {
+        <a class="nav" [routerLink]="n.link" routerLinkActive="on"><pe-icon [name]="n.icon" />{{ n.label }}</a>
+      } @else {
+        <button type="button" class="nav" (click)="ui.showNotReady()"><pe-icon [name]="n.icon" />{{ n.label }}</button>
+      }
+    }
+    <span class="group">Setup</span>
+    @for (n of setup; track n.label) {
+      <a class="nav" [routerLink]="n.link" routerLinkActive="on"><pe-icon [name]="n.icon" />{{ n.label }}</a>
+    }
+
+    <div class="push"></div>
+    <a class="nav" routerLink="/settings" routerLinkActive="on"><pe-icon name="settings" />Settings</a>
+    <div class="me">
+      <span class="avatar">{{ initials(session.user()?.name ?? '') }}</span>
+      <span class="two grow"><span>{{ session.user()?.name }}</span><span>{{ ws.isOwner() ? 'Owner of ' : 'Member of ' }}{{ ws.current()?.name }}</span></span>
+      <button type="button" class="ghost" aria-label="Sign out" title="Sign out" (click)="session.signOut()"><pe-icon name="logout" [size]="16" /></button>
+    </div>
+  </nav>
+
+  <main class="main">
+    <router-outlet />
+  </main>
+
+  <nav class="tabbar" aria-label="Main">
+    <a routerLink="/dashboard" routerLinkActive="on"><pe-icon name="home" [size]="20" />Home</a>
+    <a routerLink="/transactions" routerLinkActive="on"><pe-icon name="list" [size]="20" />Activity</a>
+    <button type="button" class="add" aria-label="Add expense or income" (click)="addOpen.set(true)"><pe-icon name="plus" [size]="24" [stroke]="2.2" /></button>
+    <button type="button" (click)="ui.showNotReady()"><pe-icon name="receipt" [size]="20" />Invoices</button>
+    <a routerLink="/more" routerLinkActive="on"><pe-icon name="grid" [size]="20" />More</a>
+  </nav>
+
+  @if (addOpen()) {
+    <div class="scrim" (click)="addOpen.set(false)"></div>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="add-t">
+      <h2 id="add-t" class="add-title">What do you want to add?</h2>
+      <button type="button" class="list-item" (click)="newExpense()"><span class="tile"><pe-icon name="cart" /></span><span class="two"><span>Expense</span><span>Debit or credit, with installments or repeat</span></span><pe-icon name="right" [size]="16" /></button>
+      <button type="button" class="list-item" (click)="newIncome()"><span class="tile"><pe-icon name="in" /></span><span class="two"><span>Income</span><span>Money that came into an account</span></span><pe-icon name="right" [size]="16" /></button>
+    </section>
+  }
+</div>

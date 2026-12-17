@@ -1,0 +1,103 @@
+<header class="page-head">
+  <div><h1>Account and members</h1><p class="muted">Who can see and change each of your accounts</p></div>
+  <div class="actions"><button type="button" class="btn" (click)="creating.set(true); createError.set(null)"><pe-icon name="plus" [size]="16" [stroke]="2" />New account</button></div>
+</header>
+
+@if (!ws.accounts().length && ws.loaded()) {
+  <div class="empty"><section>
+    <span class="tile"><pe-icon name="users" [size]="24" /></span>
+    <h2>No accounts yet</h2>
+    <p>An account stands for one of your bank accounts. You can share it with other people.</p>
+    <button type="button" class="btn" style="margin-top: 8px" (click)="creating.set(true)"><pe-icon name="plus" [size]="16" />New account</button>
+  </section></div>
+} @else {
+  <div class="split" [class.detail-open]="detailOpen()">
+    <section class="items">
+      @for (a of ws.accounts(); track a.id) {
+        <button type="button" class="list-item" [attr.aria-current]="view()?.id === a.id" (click)="open(a)">
+          <pe-tile [text]="a.name" /><span class="two"><span>{{ a.name }}</span><span>{{ roleOf(a) }}</span></span><pe-icon name="right" [size]="14" class="chev" />
+        </button>
+      }
+    </section>
+    <div class="divider-v"></div>
+
+    @if (view(); as a) {
+      <section class="detail">
+        <button type="button" class="ghost back" (click)="detailOpen.set(false)"><pe-icon name="left" [size]="16" />Accounts</button>
+        <div class="head">
+          <pe-tile [text]="a.name" [size]="56" />
+          <div class="two grow"><h2>{{ a.name }}</h2><span>{{ owner() ? 'You are the owner' : 'You are a member' }}</span></div>
+          @if (owner()) { <button type="button" class="btn2" (click)="ui.showNotReady()"><pe-icon name="pen" [size]="16" />Rename</button> }
+        </div>
+
+        <section class="section">
+          <header><div><h2>Members</h2><p class="muted small">Only the owner adds members, changes roles and deactivates.</p></div></header>
+          @if (loadingMembers() && !members().length) { <div class="skeleton" style="height: 120px"></div> }
+          <div class="rows">
+            @for (m of members(); track m.userId) {
+              <div class="row">
+                <span class="avatar">{{ initials(m.name) }}</span>
+                <span class="two grow"><span>{{ m.name }}</span><span>{{ isMe(m) ? 'You' : 'Active' }}</span></span>
+                @if (isOwnerMember(m)) { <span class="badge light">Owner</span> }
+                @else {
+                  <button type="button" class="chip" (click)="ui.showNotReady()">Member<pe-icon name="down" [size]="14" /></button>
+                  @if (owner()) { <button type="button" class="ghost danger-text" (click)="confirm.set(m)">Deactivate</button> }
+                }
+              </div>
+            }
+          </div>
+          @if (owner()) {
+            <form class="add" (ngSubmit)="add()" novalidate>
+              <label class="lbl"><span class="req">Add by email</span><input class="input" type="email" name="email" [(ngModel)]="email" [class.invalid]="addError()" placeholder="someone@example.com" /></label>
+              <div class="lbl">Role<div class="seg full"><button type="button" aria-pressed="true">Editor</button><button type="button" aria-pressed="false" (click)="ui.showNotReady()">Viewer</button></div></div>
+              <button type="submit" class="btn add-btn" [disabled]="addBusy()">{{ addBusy() ? 'Adding…' : 'Add member' }}</button>
+            </form>
+            @if (addError()) { <span class="field-error" role="alert">{{ addError() }}</span> } @else { <span class="hint">They need a ProExpense user with this email.</span> }
+          }
+        </section>
+
+        <section class="section">
+          <header><h2>What each role can do</h2></header>
+          <div class="roles">
+            @for (r of roles; track r.name) {
+              <article class="card role"><strong>{{ r.name }}</strong><span class="muted small">{{ r.about }}</span>
+                <ul>@for (c of r.can; track c) { <li><pe-icon name="check" [size]="14" />{{ c }}</li> }</ul></article>
+            }
+          </div>
+        </section>
+
+        <section class="section">
+          @if (owner()) {
+            <div class="danger"><span class="two"><span>Delete this account</span><span>Removes the account and everything in it, for every member.</span></span>
+              <button type="button" class="btn2 danger" (click)="ui.showNotReady()"><pe-icon name="trash" [size]="16" />Delete account</button></div>
+          } @else {
+            <div class="danger"><span class="two"><span>Leave this account</span><span>You stop seeing it. The owner can add you again.</span></span>
+              <button type="button" class="btn2 danger" (click)="ui.showNotReady()"><pe-icon name="logout" [size]="16" />Leave account</button></div>
+          }
+        </section>
+      </section>
+    }
+  </div>
+}
+
+@if (confirm(); as m) {
+  <div class="scrim" (click)="confirm.set(null)"></div>
+  <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dm-t">
+    <h2 id="dm-t" class="dtitle">Deactivate {{ m.name }}?</h2>
+    <p class="muted">They stop seeing {{ view()?.name }}. What they registered stays.</p>
+    <div class="btn-row"><button type="button" class="btn2" (click)="confirm.set(null)">Cancel</button>
+      <button type="button" class="btn2 danger" [disabled]="busy()" (click)="deactivate(m)">{{ busy() ? 'Deactivating…' : 'Deactivate member' }}</button></div>
+  </section>
+}
+
+@if (creating()) {
+  <div class="scrim" (click)="creating.set(false)"></div>
+  <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="na-t" (ngSubmit)="create()" novalidate>
+    <h2 id="na-t" class="dtitle">New account</h2>
+    <p class="muted small">Use the name of the bank account it stands for. You become its owner.</p>
+    <label class="lbl"><span class="req">Account name</span><input class="input" name="newName" [(ngModel)]="newName" [class.invalid]="createError()" autofocus />
+      @if (createError()) { <span class="field-error">{{ createError() }}</span> }</label>
+    <div class="btn-row"><button type="button" class="btn2" (click)="creating.set(false)">Cancel</button>
+      <button type="submit" class="btn" [disabled]="busy()">{{ busy() ? 'Creating…' : 'Create account' }}</button></div>
+  </form>
+}

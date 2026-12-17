@@ -1,0 +1,97 @@
+<header class="page-head">
+  <div><h1>Transactions</h1><p class="muted">Expenses of the {{ ws.current()?.name }} account</p></div>
+  <div class="actions">
+    <button type="button" class="btn2" (click)="ui.showNotReady()"><pe-icon name="download" [size]="16" />Export</button>
+    <button type="button" class="btn2" (click)="ui.showNotReady()"><pe-icon name="in" [size]="16" />New income</button>
+    <a routerLink="/transactions/new" class="btn"><pe-icon name="plus" [size]="16" />New expense</a>
+  </div>
+</header>
+
+@if (data.expenses().length || data.loading()) {
+  <div class="filters">
+    <label class="search"><pe-icon name="search" [size]="16" />
+      <input class="input" type="search" placeholder="Search by name or description" aria-label="Search" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+    </label>
+    <select class="input" aria-label="Category" [ngModel]="categoryId()" (ngModelChange)="categoryId.set($event)">
+      <option value="">All categories</option>
+      <option value="none">No category</option>
+      @for (c of data.categories(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+    </select>
+    <select class="input" aria-label="Month" [ngModel]="month()" (ngModelChange)="month.set($event)">
+      <option value="">All months</option>
+      @for (m of months(); track m) { <option [value]="m">{{ monthName(m) }}</option> }
+    </select>
+  </div>
+}
+
+@if (data.error()) { <div class="alert" role="alert"><pe-icon name="alert" [size]="16" />{{ data.error() }}</div> }
+
+@if (data.loading() && !data.expenses().length) {
+  <div class="skeleton" style="height: 320px"></div>
+} @else if (!data.expenses().length) {
+  <div class="empty"><section>
+    <span class="tile"><pe-icon name="list" [size]="24" /></span>
+    <h2>No transactions yet</h2>
+    <p>Expenses of the {{ ws.current()?.name }} account will show here.</p>
+    <a routerLink="/transactions/new" class="btn" style="margin-top: 8px"><pe-icon name="plus" [size]="16" />New expense</a>
+  </section></div>
+} @else if (!rows().length) {
+  <div class="empty"><section>
+    <span class="tile"><pe-icon name="search" [size]="24" /></span>
+    <h2>Nothing found</h2>
+    <p>No expense matches these filters.</p>
+    <button type="button" class="btn2" style="margin-top: 8px" (click)="clear()">Clear filters</button>
+  </section></div>
+} @else {
+  <div class="summary muted small">{{ rows().length }} {{ rows().length === 1 ? 'expense' : 'expenses' }}{{ filtered() ? ' found' : '' }}, <span class="num">{{ brl(total()) }}</span></div>
+  <section class="list" aria-label="Expenses">
+    <div class="head" aria-hidden="true"><span>Date</span><span>Description</span><span>Category</span><span>Method</span><span class="r">Amount</span></div>
+    @for (e of rows(); track e.id) {
+      <button type="button" class="tx" (click)="open(e)">
+        <span class="date muted small">{{ shortDate(e.expenseDate) }}</span>
+        <span class="desc"><pe-tile [icon]="e.paymentMethod === 'CREDIT' ? 'card' : 'wallet'" [size]="38" /><span class="two"><span>{{ e.name }}</span><span>{{ sub(e) }}</span></span></span>
+        <span class="cat small soft">{{ categoryName(e) ?? 'No category' }}</span>
+        <span class="method small soft">{{ methodLabel(e.paymentMethod) }}</span>
+        <span class="amt"><span class="num">− {{ brl(e.amount) }}</span><span class="m-date muted xs">{{ shortDate(e.expenseDate) }}</span></span>
+      </button>
+    }
+  </section>
+}
+
+@if (selected(); as e) {
+  <div class="scrim" (click)="close()"></div>
+  <section class="drawer" role="dialog" aria-modal="true" aria-labelledby="tx-t">
+    <header>
+      <div class="two"><h2 id="tx-t">{{ e.name }}</h2><span class="muted small">{{ longDate(e.expenseDate) }}</span></div>
+      <button type="button" class="ghost" aria-label="Close" (click)="close()"><pe-icon name="x" [size]="20" /></button>
+    </header>
+    <div class="amount-big"><span class="big">{{ brl(e.amount) }}</span><span class="badge" [class.light]="e.paymentMethod === 'CREDIT'">{{ methodLabel(e.paymentMethod) }}</span></div>
+    <div>
+      <div class="kv"><span>Card</span><span>{{ cardName(e) }}</span></div>
+      <div class="kv"><span>Category</span><span>{{ categoryName(e) ?? 'No category' }}</span></div>
+      @if (e.description) { <div class="kv"><span>Description</span><span>{{ e.description }}</span></div> }
+      @if (installment(e)) { <div class="kv"><span>Installments</span><span>{{ installment(e) }}</span></div> }
+      <div class="kv"><span>Registered by</span><span>{{ who(e) }}</span></div>
+    </div>
+    @if (e.paymentMethod === 'CREDIT') {
+      <div class="note small soft">Credit purchases are paid on the card invoice. <button type="button" class="link" (click)="ui.showNotReady()">See the invoice</button></div>
+    }
+    <div style="flex: 1"></div>
+    @if (deleteError()) { <div class="alert" role="alert">{{ deleteError() }}</div> }
+    @if (confirmDelete()) {
+      <div class="confirm">
+        <strong>Delete {{ e.name }}?</strong>
+        <span class="muted small">{{ e.isInInstallments ? 'Only this installment is deleted. The others stay.' : 'This can’t be undone.' }}</span>
+        <div class="btn-row"><button type="button" class="btn2" (click)="confirmDelete.set(false)">Cancel</button>
+          <button type="button" class="btn2 danger" [disabled]="busy()" (click)="remove(e)"><pe-icon name="trash" [size]="16" />{{ busy() ? 'Deleting…' : 'Delete expense' }}</button></div>
+      </div>
+    } @else if (canChange(e)) {
+      <div class="btn-row">
+        <button type="button" class="btn2 danger" (click)="confirmDelete.set(true)"><pe-icon name="trash" [size]="16" />Delete</button>
+        <button type="button" class="btn" (click)="edit(e)"><pe-icon name="pen" [size]="16" />Edit</button>
+      </div>
+    } @else {
+      <p class="muted small">Only the account owner and the person who registered it can change it.</p>
+    }
+  </section>
+}

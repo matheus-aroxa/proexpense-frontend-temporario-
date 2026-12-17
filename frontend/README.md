@@ -1,50 +1,44 @@
-# ProExpense — Frontend
+# ProExpense frontend
 
-Interface web (React 19 + Vite + Tailwind 4) para o backend ProExpense (branch `feature/expenses_installments`).
+Angular web app for ProExpense, built from the Claude Design prototype. One responsive app: desktop layouts with a sidebar, phone layouts with a floating tab bar.
 
-## Rodando
+## Running
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm start          # http://localhost:4200
+npm run build      # dist/proexpense/browser
 ```
 
-Por padrão o frontend consome o backend publicado em `https://proexpense-backend.onrender.com`.
+The backend doesn't enable CORS, so the app always calls `/api` on its own origin:
 
-- **Desenvolvimento**: as chamadas a `/api` passam pelo proxy do Vite (o backend não habilita CORS). Para usar o
-  backend local, crie um `.env.local` com `VITE_BACKEND_URL=http://localhost:8090`.
-- **Build de produção**: as chamadas vão para `/api` na mesma origem. Na Vercel, o rewrite de `vercel.json`
-  encaminha `/api/*` ao Render, então não há CORS. Para chamar outro backend diretamente, defina
-  `VITE_API_BASE_URL` no build (esse backend precisa liberar CORS para a origem do frontend).
-- O plano gratuito do Render hiberna o serviço; a primeira requisição após inatividade pode levar até ~1 minuto.
+- **Development:** `proxy.conf.json` forwards `/api` to `https://proexpense-backend.onrender.com`. Point it to `http://localhost:8090` to use a local backend.
+- **Vercel:** `vercel.json` rewrites `/api/*` to the same backend and sends every other path to `index.html`.
 
-## Funcionalidades
+If the Render backend was asleep, the first request can take a few seconds.
 
-- **Login e cadastro**: e-mail e senha via `/api/v1/auth/signin` e `/api/v1/auth/signup`. O JWT é enviado como
-  `Authorization: Bearer` em todas as chamadas e fica salvo no navegador; quando expira ou é recusado (401, ou 403 sem
-  corpo), a sessão é encerrada. Como o login devolve só o token, o usuário é localizado em `/users` pelo e-mail
-  (subject do token). As mensagens de erro do backend (em inglês) são traduzidas em `api/messages.ts`.
-- **Conta**: após o login, escolha (ou crie) uma conta; a seleção fica salva no navegador.
-- **Despesas**: visão mensal com filtros por cartão, categoria e busca; criação, edição e exclusão.
-- **Compras parceladas**: no crédito, divide o valor total em 2 a 120 parcelas com vencimento mensal, em dia fixo do mês
-  ou em intervalo personalizado (dias/meses/anos). A prévia replica o `InstallmentScheduler` e o rateio do backend
-  (centavos restantes vão para a 1ª parcela).
-- **Parcelamentos**: agrupa as parcelas de cada compra (o backend não expõe um id de grupo; o agrupamento usa conta,
-  dono, nome e número de parcelas), mostra progresso, saldo a vencer e permite excluir a compra inteira.
-- **Relatórios**: por conta ou unificado (todas as contas do usuário), por mês, ano, intervalo ou todo o histórico.
-  Totais por crédito/débito, parcelas e sem categoria; evolução mensal; quebras por conta, categoria, cartão, quem pagou
-  e forma de pagamento (clicar em um item filtra o detalhamento); exportação do detalhamento em CSV. No unificado,
-  categorias com o mesmo nome em contas diferentes são somadas.
-- **Cartões**, **Categorias** (com o total das despesas sem categoria) e **Membros** da conta.
+## What is wired to the backend
 
-## Estrutura
+| Area | Endpoints used |
+|---|---|
+| Sign in, create account, sign out, token refresh | `/auth/signin`, `/auth/signup`, `/auth/logout`, `/auth/refresh` |
+| Accounts | list by user, create, add member by email, active members, deactivate member |
+| Cards | list, create, edit (name, accepts, limit, active) |
+| Categories | list, create, edit (name, active) |
+| Expenses | list, get, create (with monthly installments on credit), edit, delete |
+
+The token subject is the email, so the signed in user is found in `/users` by email. `/expenses` returns every expense, so the app keeps only the ones of the account in use.
+
+## Not ready yet
+
+Anything the backend doesn't support opens the "feature that isn't ready yet" popup: income, invoices and payments, statement and balance, reports and budgets, AI insights, export, repeat expenses, closing and due days, member roles, rename, delete or leave an account, profile, photo, password, notifications, delete user and password reset.
+
+## Structure
 
 ```
-src/
-  api/         cliente HTTP (ProblemDetail → ApiError), tipos e endpoints
-  lib/         datas, formatação, lógica de parcelas
-  session/     sessão (usuário logado/conta) e dados carregados da conta
-  components/  UI base, ícones e toasts
-  pages/       login, seleção de conta e layout da conta
-  features/    despesas, parcelamentos, relatórios, cartões, categorias, membros
+src/app/
+  core/       API client, session, auth interceptor, account data, formatting
+  shared/     icon, logo, tile, toast, not-ready popup
+  layout/     shell: sidebar, account switcher, phone tab bar
+  pages/      auth, dashboard, transactions (list and form), cards, categories, accounts, settings, more
 ```
