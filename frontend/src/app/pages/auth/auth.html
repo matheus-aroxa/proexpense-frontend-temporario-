@@ -1,0 +1,52 @@
+<div class="page aurora-host">
+  <div class="aurora" aria-hidden="true"></div>
+  <div class="frame">
+    <aside class="art">
+      <div class="brand"><pe-logo [size]="24" /><span>ProExpense</span></div>
+      <div class="pitch">
+        <span class="soft">Every account and card in one place</span>
+        <h2>Know where your<br />money goes.</h2>
+      </div>
+    </aside>
+
+    <div class="phone-top">
+      <pe-logo [size]="40" />
+      <span>Know where your money goes.</span>
+    </div>
+
+    <form class="form" (ngSubmit)="submit()" novalidate>
+      <span class="grip" aria-hidden="true"></span>
+      <pe-logo [size]="32" class="desk-logo" />
+      <h1>{{ signup() ? 'Create your account' : 'Sign in' }}</h1>
+      <p class="muted">{{ signup() ? 'It takes a minute. You can share accounts with other people later.' : 'Access your accounts, cards and invoices from anywhere.' }}</p>
+
+      @if (signup()) {
+        <label class="lbl"><span class="req">Name</span>
+          <input class="input" name="name" [(ngModel)]="name" autocomplete="name" [class.invalid]="fields()['name']" />
+          @if (fields()['name']) { <span class="field-error">{{ fields()['name'] }}</span> }
+        </label>
+      }
+      <label class="lbl"><span class="req">Email</span>
+        <input class="input" type="email" name="email" [(ngModel)]="email" autocomplete="email" [class.invalid]="fields()['email']" />
+        @if (fields()['email']) { <span class="field-error">{{ fields()['email'] }}</span> }
+      </label>
+      <label class="lbl"><span class="req">Password</span>
+        <span class="pw">
+          <input class="input" [type]="showPassword() ? 'text' : 'password'" name="password" [(ngModel)]="password"
+            [autocomplete]="signup() ? 'new-password' : 'current-password'" [class.invalid]="fields()['password']" />
+          <button type="button" class="ghost eye" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'" (click)="showPassword.set(!showPassword())"><pe-icon name="eye" [size]="16" /></button>
+        </span>
+        @if (fields()['password']) { <span class="field-error">{{ fields()['password'] }}</span> }
+      </label>
+      @if (!signup()) { <button type="button" class="link forgot" (click)="ui.showNotReady()">Forgot password?</button> }
+
+      @if (error()) { <div class="alert" role="alert"><pe-icon name="alert" [size]="16" /><span>{{ error() }}</span></div> }
+
+      <button type="submit" class="btn block" [disabled]="busy()">{{ busy() ? 'Just a moment…' : (signup() ? 'Create account' : 'Sign in') }}</button>
+      <p class="alt muted">
+        @if (signup()) { Already have an account? <a routerLink="/signin">Sign in</a> }
+        @else { Don’t have an account? <a routerLink="/signup">Create one</a> }
+      </p>
+    </form>
+  </div>
+</div>

@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist/proexpense/browser",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://proexpense-backend.onrender.com/api/:path*" }
+    { "source": "/api/:path*", "destination": "https://proexpense-backend.onrender.com/api/:path*" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }

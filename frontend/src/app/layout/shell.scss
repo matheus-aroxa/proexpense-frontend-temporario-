@@ -1,0 +1,41 @@
+.app { display: flex; min-height: 100vh; }
+.side {
+  position: sticky; top: 0; height: 100vh; width: 248px; flex: none; display: flex; flex-direction: column; gap: 2px; padding: 24px 16px 16px;
+  background: linear-gradient(180deg, #0e0f12b3 0%, #050506d9 100%); backdrop-filter: blur(24px); border-right: 1px solid #ffffff10; overflow-y: auto;
+}
+.brand { display: flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 600; text-decoration: none; padding: 0 8px 18px; }
+.switch-wrap { position: relative; margin-bottom: 18px; }
+.switcher { width: 100%; appearance: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px;
+  border-radius: 12px; border: 1px solid #ffffff14; background: #0a0b0d; color: inherit; font: inherit; text-align: left; }
+.switcher .two > :nth-child(2) { font-size: 14px; color: #fff; font-weight: 600; }
+.switcher .two > :first-child { font-weight: 400; }
+.menu { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 20; padding: 6px; border-radius: 14px; background: #141518; border: 1px solid #2a2c31; box-shadow: 0 24px 60px #000; display: flex; flex-direction: column; gap: 2px; }
+.menu button { appearance: none; border: 0; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; }
+.menu button.on, .menu button:hover { background: #1f2024; }
+.menu-link { display: flex; align-items: center; gap: 8px; padding: 10px; border-top: 1px solid #ffffff10; margin-top: 4px; text-decoration: none; font-weight: 500; }
+.group { font-size: 12px; color: #6e7076; padding: 14px 12px 6px; }
+.nav { appearance: none; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; border-radius: 10px;
+  color: #8b8d93; font: 500 14px 'Archivo', sans-serif; text-decoration: none; width: 100%; text-align: left; }
+.nav:hover { color: #fff; }
+.nav.on { background: #ffffff14; color: #fff; }
+.push { flex: 1; min-height: 16px; }
+.me { display: flex; align-items: center; gap: 10px; padding: 14px 8px 0; margin-top: 8px; border-top: 1px solid #ffffff10; }
+.me .avatar { width: 32px; height: 32px; font-size: 11px; }
+.grow { flex: 1; }
+.main { flex: 1; min-width: 0; padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 20px; }
+.tabbar { display: none; }
+.add-title { font-size: 20px; font-weight: 600; }
+
+@media (max-width: 860px) {
+  .side { display: none; }
+  .main { padding: 18px 16px 120px; gap: 16px; }
+  .tabbar {
+    display: grid; position: fixed; left: 16px; right: 16px; bottom: 20px; z-index: 40; height: 66px; padding: 6px; border-radius: 24px;
+    grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; align-items: center; background: #141518e6; border: 1px solid #ffffff14;
+    box-shadow: 0 16px 40px #000000b3; backdrop-filter: blur(16px);
+  }
+  .tabbar a, .tabbar button { appearance: none; border: 0; background: transparent; cursor: pointer; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; border-radius: 18px; text-decoration: none; font: 500 11px 'Archivo', sans-serif; color: #8b8d93; }
+  .tabbar a.on { background: #26282d; color: #fff; font-weight: 600; }
+  .tabbar .add { justify-self: center; width: 54px; height: 54px; border-radius: 18px; background: #eceae4; color: #000; box-shadow: 0 8px 24px #eceae440; }
+}

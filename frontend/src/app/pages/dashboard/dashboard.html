@@ -1,0 +1,69 @@
+<header class="page-head">
+  <div><h1>{{ hello }}, {{ firstName() }}</h1><p class="muted">Here’s the {{ ws.current()?.name }} account this month</p></div>
+  <div class="actions"><a routerLink="/transactions/new" class="btn"><pe-icon name="plus" [size]="16" [stroke]="2" />New expense</a></div>
+</header>
+
+@if (data.error()) { <div class="alert" role="alert"><pe-icon name="alert" [size]="16" />{{ data.error() }}</div> }
+
+@if (ws.loaded() && !ws.accounts().length) {
+  <div class="empty"><section>
+    <span class="tile"><pe-icon name="users" [size]="24" /></span>
+    <h2>Create your first account</h2>
+    <p>An account stands for one of your bank accounts. Then add its cards and start registering expenses.</p>
+    <a routerLink="/accounts" class="btn" style="margin-top: 8px"><pe-icon name="plus" [size]="16" />New account</a>
+  </section></div>
+} @else {
+  <div class="top">
+    <section class="hero spent">
+      <span class="soft">Spent in {{ monthName }}</span>
+      <span class="big">{{ brl(spent()) }}</span>
+      <span class="soft small">{{ thisMonth().length }} {{ thisMonth().length === 1 ? 'expense' : 'expenses' }}</span>
+      <div class="split2">
+        <div class="two"><span class="soft small">Credit</span><span class="num">{{ brl(credit()) }}</span></div>
+        <div class="two"><span class="soft small">Debit</span><span class="num">{{ brl(debit()) }}</span></div>
+      </div>
+    </section>
+    <section class="card quick">
+      <button type="button" class="qa" (click)="ui.showNotReady()"><pe-tile icon="wallet" [size]="38" /><span class="two"><span>Balance</span><span>Money in the account after each movement</span></span><pe-icon name="right" [size]="16" /></button>
+      <button type="button" class="qa" (click)="ui.showNotReady()"><pe-tile icon="receipt" [size]="38" /><span class="two"><span>Invoices</span><span>What each card owes and when it’s due</span></span><pe-icon name="right" [size]="16" /></button>
+      <button type="button" class="qa" (click)="ui.showNotReady()"><pe-tile icon="in" [size]="38" /><span class="two"><span>Income</span><span>Salary and other money coming in</span></span><pe-icon name="right" [size]="16" /></button>
+    </section>
+  </div>
+
+  <div class="bottom">
+    <section class="section first">
+      <header><h2>Recent expenses</h2><a routerLink="/transactions" class="small">See all</a></header>
+      @if (recent().length) {
+        <div class="rows">
+          @for (e of recent(); track e.id) {
+            <div class="row"><pe-tile [icon]="e.paymentMethod === 'CREDIT' ? 'card' : 'wallet'" [size]="38" />
+              <span class="two grow"><span>{{ e.name }}</span><span>{{ shortDate(e.expenseDate) }}, {{ data.cardById().get(e.cardId)?.name }}</span></span>
+              <span class="num">− {{ brl(e.amount) }}</span></div>
+          }
+        </div>
+      } @else if (!data.loading()) {
+        <p class="muted small">No expenses yet. <a routerLink="/transactions/new">Register the first one</a>.</p>
+      }
+    </section>
+    <div class="divider-v"></div>
+    <div class="col">
+      <section class="section first">
+        <header><h2>Where it went</h2><button type="button" class="ghost small" (click)="ui.showNotReady()">Reports</button></header>
+        @if (byCategory().length) {
+          @for (c of byCategory(); track c.name) {
+            <div class="cat"><div class="cat-top"><span>{{ c.name }}</span><span class="num">{{ brl(c.value) }}</span></div><div class="bar"><div [style.width.%]="c.pct"></div></div></div>
+          }
+        } @else { <p class="muted small">Nothing spent this month yet.</p> }
+      </section>
+      <section class="section">
+        <header><h2>Cards</h2><a routerLink="/cards" class="small">Manage</a></header>
+        @if (cards().length) {
+          <div class="rows">@for (c of cards(); track c.id) {
+            <div class="row"><pe-tile icon="card" [size]="36" /><span class="two grow"><span>{{ c.name }}</span><span>{{ c.paymentMethod === 'BOTH' ? 'Debit and credit' : (c.paymentMethod === 'DEBIT' ? 'Debit' : 'Credit') }}</span></span>
+              @if (c.limit !== null) { <span class="small soft">Limit <span class="num">{{ brl(c.limit) }}</span></span> }</div>
+          }</div>
+        } @else { <p class="muted small">No cards yet. <a routerLink="/cards">Add one</a>.</p> }
+      </section>
+    </div>
+  </div>
+}
